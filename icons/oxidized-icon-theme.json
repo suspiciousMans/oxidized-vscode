@@ -1,0 +1,11 @@
+{
+  "iconDefinitions": {
+    "_ox": { "iconPath": "./ox.svg" }
+  },
+  "fileExtensions": {
+    "ox": "_ox"
+  },
+  "languageIds": {
+    "oxidized": "_ox"
+  }
+}

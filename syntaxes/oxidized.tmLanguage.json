@@ -1,0 +1,226 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Oxidized",
+  "scopeName": "source.oxidized",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#declarations" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#types" },
+    { "include": "#builtins" },
+    { "include": "#dunder-operators" },
+    { "include": "#path-access" },
+    { "include": "#tuple-access" },
+    { "include": "#method-call" },
+    { "include": "#field-access" },
+    { "include": "#function-call" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.oxidized", "match": "//.*$" },
+        { "name": "comment.line.number-sign.oxidized", "match": "#.*$" }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.oxidized",
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.oxidized" } },
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.oxidized" } },
+      "patterns": [
+        { "match": "\\\\.", "name": "constant.character.escape.oxidized" },
+        { "match": "\\{\\{|\\}\\}", "name": "constant.character.escape.brace.oxidized" },
+        { "include": "#interpolation" }
+      ]
+    },
+    "interpolation": {
+      "name": "meta.interpolation.oxidized",
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": { "0": { "name": "punctuation.section.interpolation.begin.oxidized" } },
+      "endCaptures": { "0": { "name": "punctuation.section.interpolation.end.oxidized" } },
+      "patterns": [
+        { "include": "#nested-string" },
+        { "include": "#interpolation-braces" },
+        { "include": "#numbers" },
+        { "include": "#keywords" },
+        { "include": "#constants" },
+        { "include": "#types" },
+        { "include": "#builtins" },
+        { "include": "#path-access" },
+        { "include": "#tuple-access" },
+        { "include": "#method-call" },
+        { "include": "#field-access" },
+        { "include": "#function-call" },
+        { "include": "#operators" }
+      ]
+    },
+    "interpolation-braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [ { "include": "#interpolation" } ]
+    },
+    "nested-string": {
+      "name": "string.quoted.double.nested.oxidized",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [ { "match": "\\\\.", "name": "constant.character.escape.oxidized" } ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "comment": "fn name  - function definitions (also after `const` / `native`)",
+          "match": "\\b(fn)\\s+(?!__(?:add|sub|mul|div|neg|eq|lt)__\\b)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.function.oxidized" },
+            "2": { "name": "entity.name.function.oxidized" }
+          }
+        },
+        {
+          "match": "\\b(struct|enum|trait)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.type.oxidized" },
+            "2": { "name": "entity.name.type.oxidized" }
+          }
+        },
+        {
+          "comment": "impl Trait for Type  /  impl Type",
+          "match": "\\b(impl)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(for)\\s+([A-Za-z_][A-Za-z0-9_]*))?",
+          "captures": {
+            "1": { "name": "keyword.declaration.impl.oxidized" },
+            "2": { "name": "entity.name.type.oxidized" },
+            "3": { "name": "keyword.control.for.oxidized" },
+            "4": { "name": "entity.name.type.oxidized" }
+          }
+        },
+        {
+          "comment": "generic parameter list with trait bounds: <T: A + B, U>",
+          "begin": "(?<=[A-Za-z0-9_])(<)(?=\\s*[A-Za-z_][A-Za-z0-9_]*\\s*(?::|,|>))",
+          "end": ">",
+          "beginCaptures": { "1": { "name": "punctuation.definition.generic.begin.oxidized" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.generic.end.oxidized" } },
+          "name": "meta.generic.oxidized",
+          "patterns": [
+            { "match": "\\+", "name": "keyword.operator.bound.oxidized" },
+            { "match": ":", "name": "punctuation.separator.colon.oxidized" },
+            { "match": ",", "name": "punctuation.separator.comma.oxidized" },
+            { "match": "[A-Za-z_][A-Za-z0-9_]*", "name": "entity.name.type.oxidized" }
+          ]
+        },
+        {
+          "comment": "import \"file.ox\" as alias",
+          "match": "\\b(import)\\b\\s*(?:(\"[^\"]*\")\\s*(as)\\s+([A-Za-z_][A-Za-z0-9_]*))?",
+          "captures": {
+            "1": { "name": "keyword.control.import.oxidized" },
+            "2": { "name": "string.quoted.double.oxidized" },
+            "3": { "name": "keyword.control.as.oxidized" },
+            "4": { "name": "entity.name.namespace.oxidized" }
+          }
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.float.oxidized", "match": "(?<![\\w.])(?:\\d+\\.\\d+|\\.\\d+)(?:[eE][+-]?\\d+)?\\b|\\b\\d+[eE][+-]?\\d+\\b" },
+        { "name": "constant.numeric.integer.oxidized", "match": "\\b\\d+\\b" }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        { "match": "\\b(?:if|else|while|for|in|break|continue|match|return)\\b", "name": "keyword.control.oxidized" },
+        { "match": "\\b(?:let|fn|struct|enum|trait|impl|import|as)\\b", "name": "keyword.other.oxidized" },
+        { "match": "\\b(?:const|native)\\b", "name": "storage.modifier.oxidized" },
+        { "match": "\\bself\\b", "name": "variable.language.self.oxidized" },
+        { "match": "\\b(?:print|assert)\\b", "name": "support.function.builtin.oxidized" }
+      ]
+    },
+    "types": {
+      "patterns": [
+        { "name": "storage.type.primitive.oxidized", "match": "\\b(?:i32|i64|f32|f64|String|string|Int|Float|Bool|Str|List|Map|DynamicValue)\\b(?!\\s*\\()" },
+        { "name": "storage.type.primitive.oxidized", "match": "\\bbool\\b(?!\\s*\\()" },
+        { "name": "storage.type.oxidized", "match": "\\bBox\\b(?=\\s*<)" },
+        {
+          "comment": "after `:` or `->` in annotations, a capitalised word is a user type",
+          "match": "(?<=:\\s|->\\s)([A-Z][A-Za-z0-9_]*)\\b(?!\\s*[(:])",
+          "captures": { "1": { "name": "entity.name.type.oxidized" } }
+        },
+        {
+          "comment": "capitalised constructor call: Rect(w: 1.0)",
+          "match": "\\b([A-Z][A-Za-z0-9_]*)(?=\\s*\\()",
+          "captures": { "1": { "name": "entity.name.type.constructor.oxidized" } }
+        }
+      ]
+    },
+    "constants": {
+      "name": "constant.language.oxidized",
+      "match": "\\b(?:true|false|None)\\b"
+    },
+    "builtins": {
+      "name": "support.function.builtin.oxidized",
+      "match": "\\b(?:range|len|push|slice|abs|min|max|sqrt|pow|floor|ceil|round|upper|lower|trim|split|join|replace|contains|starts_with|ends_with|index_of|chars|ord|chr|sort|sort_by|reverse|sum|bit_and|bit_or|bit_xor|bit_not|shl|shr|parse_int|parse_float|checked_div|int|float|str|bool|unwrap|unwrap_or|is_ok|is_err|map_new|map_get|map_set|map_has|map_remove|map_try_get|map_keys|map_values|args|read_line)(?=\\s*\\()"
+    },
+    "dunder-operators": {
+      "name": "entity.name.function.operator.oxidized",
+      "match": "\\b__(?:add|sub|mul|div|neg|eq|lt)__\\b"
+    },
+    "path-access": {
+      "comment": "Result::Ok, Shape::Circle, alias::func",
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(::)([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "entity.name.type.oxidized" },
+        "2": { "name": "punctuation.accessor.oxidized" },
+        "3": { "name": "entity.name.function.oxidized" }
+      }
+    },
+    "tuple-access": {
+      "match": "(?<=[\\w)\\]])(\\.)(\\d+)(?!\\w)",
+      "captures": {
+        "1": { "name": "punctuation.accessor.oxidized" },
+        "2": { "name": "constant.numeric.integer.tuple-index.oxidized" }
+      }
+    },
+    "method-call": {
+      "match": "(\\.)([A-Za-z_][A-Za-z0-9_]*)(?=\\s*\\()",
+      "captures": {
+        "1": { "name": "punctuation.accessor.oxidized" },
+        "2": { "name": "entity.name.function.method.oxidized" }
+      }
+    },
+    "field-access": {
+      "match": "(?<!\\.)(\\.)([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "punctuation.accessor.oxidized" },
+        "2": { "name": "variable.other.property.oxidized" }
+      }
+    },
+    "function-call": {
+      "match": "\\b([a-z_][A-Za-z0-9_]*)(?=\\s*\\()",
+      "captures": { "1": { "name": "entity.name.function.call.oxidized" } }
+    },
+    "operators": {
+      "patterns": [
+        { "match": "->", "name": "punctuation.separator.arrow.oxidized" },
+        { "match": "=>", "name": "punctuation.separator.fat-arrow.oxidized" },
+        { "match": "\\.\\.", "name": "keyword.operator.range.oxidized" },
+        { "match": "\\+=|-=|\\*=|/=|%=", "name": "keyword.operator.assignment.compound.oxidized" },
+        { "match": "==|!=|<=|>=|<|>", "name": "keyword.operator.comparison.oxidized" },
+        { "match": "&&|\\|\\||!", "name": "keyword.operator.logical.oxidized" },
+        { "match": "[-+*/%]", "name": "keyword.operator.arithmetic.oxidized" },
+        { "match": "=", "name": "keyword.operator.assignment.oxidized" },
+        { "match": ":", "name": "punctuation.separator.colon.oxidized" }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        { "match": ",", "name": "punctuation.separator.comma.oxidized" },
+        { "match": ";", "name": "punctuation.terminator.statement.oxidized" }
+      ]
+    }
+  }
+}
