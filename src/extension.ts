@@ -3,6 +3,9 @@
 // `oxidized fmt -` (source on stdin, formatted source on stdout).
 import * as vscode from 'vscode';
 import { spawn } from 'child_process';
+import { LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
+
+let client: LanguageClient | undefined;
 
 /** Runs `<oxidized> fmt -` on `text`; resolves with the formatted text or rejects with stderr. */
 export function runFmt(binary: string, text: string, cwd?: string): Promise<string> {
@@ -44,9 +47,36 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   };
 
+  startLanguageServer(context, channel);
+
   context.subscriptions.push(
     vscode.languages.registerDocumentFormattingEditProvider({ language: 'oxidized' }, provider),
   );
 }
 
-export function deactivate(): void {}
+/** Starts `oxidized lsp` for diagnostics and document symbols (formatting stays on `oxidized fmt -`). */
+function startLanguageServer(context: vscode.ExtensionContext, channel: vscode.OutputChannel): void {
+  const cfg = vscode.workspace.getConfiguration('oxidized');
+  if (!cfg.get<boolean>('lsp.enabled', true)) {
+    return;
+  }
+  const command = cfg.get<string>('path') || 'oxidized';
+  const serverOptions: ServerOptions = { command, args: ['lsp'] };
+  const clientOptions: LanguageClientOptions = {
+    documentSelector: [{ scheme: 'file', language: 'oxidized' }],
+    outputChannel: channel,
+  };
+  client = new LanguageClient('oxidized', 'Oxidized Language Server', serverOptions, clientOptions);
+  client
+    .start()
+    .then(() => {
+      // Formatting is handled by the `oxidized fmt -` provider above; avoid registering two.
+      client?.getFeature('textDocument/formatting').clear();
+    })
+    .catch((e: unknown) => channel.appendLine(`[lsp] failed to start '${command}': ${e}`));
+  context.subscriptions.push({ dispose: () => void client?.stop() });
+}
+
+export function deactivate(): Thenable<void> | undefined {
+  return client?.stop();
+}
